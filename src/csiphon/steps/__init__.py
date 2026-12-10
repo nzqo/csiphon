@@ -20,6 +20,7 @@ from csiphon.steps.baseline import (
 )
 from csiphon.steps.calibration import (
     AxisReference,
+    DominantPathAlignment,
     LinearPhaseCorrection,
     SparseFitSanitize,
 )
@@ -35,6 +36,7 @@ from csiphon.steps.components import (
 from csiphon.steps.delay import (
     ChannelImpulseResponse,
     DelayAutocorrelation,
+    DynamicPathAlignment,
     resolve_nfft,
 )
 from csiphon.steps.filtering import ButterworthFilter, SavitzkyGolay
@@ -100,8 +102,10 @@ __all__ = [
     "CumulativeMeanSubtract",
     "DelayAutocorrelation",
     "DelayTaps",
+    "DominantPathAlignment",
     "DropSamples",
     "DyadicFrequencyBands",
+    "DynamicPathAlignment",
     "FillMethod",
     "FoldAxes",
     "FromNominalRate",

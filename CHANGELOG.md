@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Added
+
+- `DominantPathAlignment`: Domino's path alignment (Kong et al., CIRSense). It
+  moves the dominant path of every packet to delay 0 and gives it amplitude 1,
+  which cancels the per-packet timing and carrier phase offsets. It takes and
+  returns CSI, so follow it with `ChannelImpulseResponse` for the cleaned CIR.
+  Packets stream exactly.
+- `DynamicPathAlignment`: Dylign's dynamic-path alignment (Kong et al., CIRSense).
+  Per channel, it picks the delay tap whose value varies most over the recording,
+  refines it to a fractional delay, and returns that path's complex value. It drops
+  the subcarrier axis and is batch-only.
+- `first_tap` and `ridge` on `ChannelImpulseResponse`. `first_tap` may be negative,
+  to estimate paths that arrive before the reference, and names the delay axis
+  accordingly. `ridge` loads the diagonal of the least-squares fit, which keeps a
+  wide tap range well conditioned.
+- The example `cirsense_dynamic_path.py`.
+
 ## [0.6.0] - 2026-11-13
 
 ### Added
@@ -212,7 +231,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional extras: `filters` (scipy) and `sst` (ssqueezepy); the base install is
   numpy-only. Ships `py.typed`.
 
-[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/nzqo/csiphon/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nzqo/csiphon/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/nzqo/csiphon/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/nzqo/csiphon/compare/v0.5.0...v0.5.1
