@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from conftest import recording_shape
 
 from csiphon import (
     AcquisitionProfile,
@@ -12,6 +13,7 @@ from csiphon import (
     Hold,
     Pipeline,
     Sequence,
+    Siphon,
     Stack,
     create_signal,
 )
@@ -143,7 +145,7 @@ def test_sequence_without_a_period_aligns_by_raw_number() -> None:
     assert np.array_equal(arrays[1][:, 0], expected_b)
 
 
-def _receiver_pipeline(align) -> tuple[object, Layout]:
+def _receiver_pipeline(align) -> tuple[Siphon, Layout]:
     """A 2-receiver Mode-1 siphon that merges on the given alignment, and its inlet."""
 
     profile = AcquisitionProfile(
@@ -170,7 +172,7 @@ def _receiver_branch(
 
     absolute = np.arange(count, dtype=float)
     raw = absolute % period
-    shape = (count, *[axis.size for axis in inlet.axes[1:]])
+    shape = recording_shape(inlet, count)
     # Put the per-packet value on the time axis and let it broadcast across every
     # trailing (structural + subcarrier) axis of the full inlet layout.
     per_packet = (absolute + base).reshape((count,) + (1,) * (len(shape) - 1))
@@ -195,6 +197,7 @@ def test_streaming_hold_on_sequence_equals_batch(chunk: int) -> None:
         """One chunk of `signal`, starting at sample `start`."""
 
         stop = start + chunk
+        assert signal.sequence is not None
         return Signal(
             values=signal.values[start:stop],
             times=signal.times[start:stop],

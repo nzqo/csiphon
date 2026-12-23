@@ -138,13 +138,11 @@ def _reference_dylign(csi: np.ndarray, first_tap: int, num_taps: int) -> np.ndar
 
     estimator = _reference_estimator(first_tap, num_taps)
     strongest_tap = np.argmax(np.var(csi @ estimator.T, axis=0))
-    best_series, best_variance = None, -1.0
+    candidates = []
     for shift in np.arange(-10, 11) * 0.05:
         shifted = csi * np.exp(2j * np.pi * _INDICES * shift / _NFFT)
-        series = shifted @ estimator[strongest_tap]
-        if np.var(series) > best_variance:
-            best_series, best_variance = series, np.var(series)
-    return best_series
+        candidates.append(shifted @ estimator[strongest_tap])
+    return max(candidates, key=np.var)
 
 
 def _noisy_multipath(seed: int) -> np.ndarray:
@@ -174,7 +172,9 @@ def test_dominant_path_alignment_matches_the_equations() -> None:
 
 
 @pytest.mark.parametrize("step_type", [DominantPathAlignment, DynamicPathAlignment])
-def test_defaults_are_the_fit_of_the_cirsense_notebook(step_type: type[Step]) -> None:
+def test_defaults_are_the_fit_of_the_cirsense_notebook(
+    step_type: type[DominantPathAlignment] | type[DynamicPathAlignment],
+) -> None:
     """The defaults fit taps -30..29 with ridge 1e-2, the setting the method was
     validated with."""
 
@@ -456,7 +456,7 @@ def test_first_tap_may_be_negative_and_labels_the_delay_axis() -> None:
     out = _run(step, csi)
 
     delay_axis = out.layout.axis(AxisName.DELAY)
-    assert tuple(delay_axis.coordinates) == (-3, -2, -1, 0, 1, 2)
+    assert delay_axis.coordinates == (-3, -2, -1, 0, 1, 2)
     assert np.abs(out.values.reshape(-1, 6)[0]).argmax() == 1
 
 

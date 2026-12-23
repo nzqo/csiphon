@@ -176,7 +176,7 @@ class SampleWindowOperator(StreamOperator):  # pylint: disable=too-many-instance
 
         # Append the new samples (time axis first) and their timestamps.
         incoming = as_signal_array(np.moveaxis(chunk.values, time_index, 0))
-        self._buffer = np.concatenate([self._buffer, incoming], axis=0)
+        self._buffer = as_signal_array(np.concatenate([self._buffer, incoming], axis=0))
         self._buffer_times = np.concatenate([self._buffer_times, chunk.times])
 
         # Collect all complete windows that are in the buffer now

@@ -240,7 +240,9 @@ def test_dyadic_band_centres_are_octave_midpoints() -> None:
 
     nyquist = 8.0
     expected = [0.5 * (nyquist / 2**k + nyquist / 2 ** (k - 1)) for k in (1, 2, 3)]
-    assert np.allclose(out.layout.axis(AxisName.BAND).coordinates, expected)  # 6,3,1.5
+    assert out.layout.axis(AxisName.BAND).coordinates == pytest.approx(
+        expected
+    )  # 6,3,1.5
 
 
 def test_dyadic_bands_are_zero_when_all_frequencies_fall_below_them() -> None:

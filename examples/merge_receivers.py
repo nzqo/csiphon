@@ -121,7 +121,7 @@ def merge_on_sequence_numbers() -> None:
 
         length = 2000
         packet = np.arange(length, dtype=float)
-        shape = (length, *[axis.size for axis in inlet.axes[1:]])
+        shape = (length, *[size for size in inlet.shape[1:] if size is not None])
         csi = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
         return create_signal(csi, packet / rate + drift, inlet, sequence=packet % 4096)
 

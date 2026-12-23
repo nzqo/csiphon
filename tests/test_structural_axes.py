@@ -8,6 +8,7 @@ these tests pin that down at the level that actually broke: merging.
 """
 
 import numpy as np
+from conftest import recording_shape
 
 from csiphon import (
     AcquisitionProfile,
@@ -26,7 +27,7 @@ def _capture(profile: AcquisitionProfile, seed: int, n: int = 64) -> Signal:
 
     layout = profile.raw_csi_layout()
     rng = np.random.default_rng(seed)
-    shape = (n, *[axis.size for axis in layout.axes[1:]])
+    shape = recording_shape(layout, n)
     values = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
     return create_signal(values, np.arange(n) / 1000.0, layout)
 

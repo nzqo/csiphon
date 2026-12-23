@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from conftest import recording_shape
 
 from csiphon import (
     AcquisitionProfile,
@@ -13,6 +14,7 @@ from csiphon import (
     Layout,
     Pipeline,
     Signal,
+    Siphon,
     create_signal,
 )
 from csiphon.core.errors import DataError, LayoutError
@@ -24,7 +26,7 @@ def _complex_signal(layout: Layout, seed: int, n: int = 200) -> Signal:
     """A random complex recording on `layout` (one receiver's raw CSI)."""
 
     rng = np.random.default_rng(seed)
-    shape = (n, *[axis.size for axis in layout.axes[1:]])
+    shape = recording_shape(layout, n)
     values = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
     return create_signal(values, np.arange(n) / 1000.0, layout)
 
@@ -231,7 +233,7 @@ def test_pour_rejects_an_unknown_inlet_name() -> None:
 # --- streaming: lockstep and asynchronous feeding -----------------------------
 
 
-def _mode1_siphon() -> tuple[object, Layout, list[str]]:
+def _mode1_siphon() -> tuple[Siphon, Layout, list[str]]:
     """A small 3-receiver Mode-1 siphon plus its per-receiver inlet layout."""
 
     profile = AcquisitionProfile(

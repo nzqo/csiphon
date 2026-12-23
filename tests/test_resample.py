@@ -11,6 +11,7 @@ import pytest
 from conftest import stream_in_chunks
 
 from csiphon.core import CompileError, StreamingError
+from csiphon.core.arrays import SignalArray
 from csiphon.core.profile import AcquisitionProfile
 from csiphon.core.signal import Signal
 from csiphon.pipeline import Pipeline
@@ -40,13 +41,13 @@ def _timed_signal(
     return profile, profile.raw_signal(values.astype(np.complex128), times)
 
 
-def _values_at_grid(signal: Signal) -> np.ndarray:
+def _values_at_grid(signal: Signal) -> SignalArray:
     """The per-grid-point value (all channels equal), flattened to one column."""
 
     return signal.values.reshape(signal.n_samples, -1)[:, 0]
 
 
-def _channels_at_grid(signal: Signal) -> np.ndarray:
+def _channels_at_grid(signal: Signal) -> SignalArray:
     """Every grid point's value per channel, shaped (grid, channels)."""
 
     return signal.values.reshape(signal.n_samples, -1)

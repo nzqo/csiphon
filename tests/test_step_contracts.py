@@ -19,7 +19,7 @@ bottom of this file and in the per-topic test modules.
 
 import numpy as np
 import pytest
-from conftest import concrete_steps, stream_in_chunks
+from conftest import concrete_steps, recording_shape, stream_in_chunks
 
 from csiphon import (
     AcquisitionProfile,
@@ -54,12 +54,13 @@ from csiphon.steps.calibration import Reference
 from csiphon.steps.reduction.principal_components import PCABasis, fit_pca_basis
 from csiphon.steps.temporal_features.time_difference import Mode
 
+RATE_HZ = 1000.0
 # A small, fixed rig so band edges and frequency coordinates are predictable.
 PROFILE = AcquisitionProfile(
-    n_rx_antennas=3, subcarrier_indices=tuple(range(8)), sampling_rate_hz=1000.0
+    n_rx_antennas=3, subcarrier_indices=tuple(range(8)), sampling_rate_hz=RATE_HZ
 )
 SAMPLES = 1024
-NYQUIST = PROFILE.sampling_rate_hz / 2.0
+NYQUIST = RATE_HZ / 2.0
 
 
 # --- deriving a spec-valid input for an arbitrary step ------------------------
@@ -108,13 +109,13 @@ def _input_layout(spec: StepSpec, value: ValueKind) -> Layout:
 def _signal(layout: Layout) -> Signal:
     """Random data on `layout` with the dtype its value kind requires."""
 
-    shape = [SAMPLES] + [axis.size for axis in layout.axes[1:]]
+    shape = recording_shape(layout, SAMPLES)
     rng = np.random.default_rng(0)
     if layout.values == ValueKind.COMPLEX:
         data = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
     else:
         data = np.abs(rng.standard_normal(shape)) + 0.1
-    return create_signal(data, np.arange(SAMPLES) / PROFILE.sampling_rate_hz, layout)
+    return create_signal(data, np.arange(SAMPLES) / RATE_HZ, layout)
 
 
 # --- the step registry and the few steps that need help to run ----------------

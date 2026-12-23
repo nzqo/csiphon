@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 import csiphon.steps as steps_package
-from csiphon import AcquisitionProfile, AxisName, Signal, Siphon
+from csiphon import AcquisitionProfile, AxisName, Layout, Signal, Siphon
 from csiphon.pipeline import concat_signals
 from csiphon.pipeline.step import Step
 from csiphon.steps import FoldAxes
@@ -25,6 +25,13 @@ def fold_channels_into_feature(domain: AxisName = AxisName.SUBCARRIER) -> FoldAx
     """Fold every channel axis plus `domain` into one feature axis (time, feature)."""
 
     return FoldAxes(axes=(*CHANNEL_AXES, domain))
+
+
+def recording_shape(layout: Layout, n_samples: int) -> tuple[int, ...]:
+    """The array shape of `n_samples` samples on a layout with time as first axis."""
+
+    # Only the time size is unknown in a layout, and `n_samples` replaces it.
+    return (n_samples, *[size for size in layout.shape[1:] if size is not None])
 
 
 def concrete_steps() -> list[type[Step]]:

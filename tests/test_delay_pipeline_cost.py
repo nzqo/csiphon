@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from csiphon import AcquisitionProfile, Pipeline, Signal
+from csiphon.pipeline import Step
 from csiphon.steps import (
     DelayAutocorrelation,
     GainNormalize,
@@ -26,7 +27,7 @@ def _raw(n_samples: int = 60) -> Signal:
     return _PROFILE.raw_signal(csi, np.arange(n_samples) / 100.0)
 
 
-def _values_after(first_step: object) -> np.ndarray:
+def _values_after(first_step: Step) -> np.ndarray:
     """The values after one step, the input of the step under test."""
 
     return Pipeline().then(first_step).compile(_PROFILE).pour(_raw()).single().values
@@ -47,7 +48,7 @@ def test_subsample_returns_a_view_of_the_input() -> None:
     "first_step", [None, RealPart(), Magnitude(), Power()], ids=lambda s: str(s)[:9]
 )
 def test_gain_normalize_divides_by_the_mean_absolute_value(
-    first_step: object,
+    first_step: Step | None,
 ) -> None:
     """For every admissible value kind, including signed real values (where the
     mean must use |x|), the output is x / (mean(|x|) + epsilon) per time sample."""
@@ -70,7 +71,7 @@ def test_gain_normalize_divides_by_the_mean_absolute_value(
 
 @pytest.mark.parametrize("first_step", [Magnitude(), RealPart()], ids=["mag", "real"])
 def test_delay_autocorrelation_is_the_inverse_dft_of_the_power(
-    first_step: object,
+    first_step: Step,
 ) -> None:
     """r[t] = mean over subcarriers k of |x[k]|^2 * exp(2j*pi*k*t/nfft), also for
     signed real input, and for a restricted range of taps."""

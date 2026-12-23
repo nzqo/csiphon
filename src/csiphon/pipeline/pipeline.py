@@ -24,6 +24,7 @@ from csiphon.core.layout import Layout
 from csiphon.core.profile import AcquisitionProfile
 from csiphon.core.signal import Signal
 from csiphon.pipeline._lines import INLET, inlet_id
+from csiphon.pipeline._memory import MemoryMode
 from csiphon.pipeline.measure import GroupSpans, MeasuredRun
 from csiphon.pipeline.measure import measure as _run_measure
 from csiphon.pipeline.merges import Alignment, Junction, MergeStrategy
@@ -490,14 +491,16 @@ class Siphon:
         self,
         signals: Signal | Mapping[str, Signal] | None = None,
         *,
-        memory: bool = False,
+        memory: MemoryMode = MemoryMode.OFF,
         groups: GroupSpans | None = None,
         **named: Signal,
     ) -> MeasuredRun:
         """Pour a whole recording and report what every step cost.
 
         Same inputs as `pour`; the result holds the outlets plus a `StepCost` per
-        step. `memory=True` adds peak/added bytes (tracemalloc; slows the run).
+        step. `memory` adds peak and added bytes, see `MemoryMode`:
+        `TRACEMALLOC` slows the run, `RSS` keeps the times clean and includes
+        native allocations.
         `groups` names spans of consecutive steps, by number or step name:
         `groups={"clean-up": ("magnitude", "gain-normalize")}`.
         """

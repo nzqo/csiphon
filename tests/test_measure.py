@@ -3,7 +3,15 @@
 import numpy as np
 import pytest
 
-from csiphon import AcquisitionProfile, GroupCost, Mean, Pipeline, Siphon, StepCost
+from csiphon import (
+    AcquisitionProfile,
+    GroupCost,
+    Mean,
+    MemoryMode,
+    Pipeline,
+    Siphon,
+    StepCost,
+)
 from csiphon.pipeline.measure import combine
 from csiphon.steps import GainNormalize, Magnitude, WindowedSlope, WindowedVariance
 
@@ -45,7 +53,7 @@ def test_measure_returns_probe_outlets_like_pour(profile, raw_signal) -> None:
         .then(GainNormalize())
         .then(WindowedVariance())
     ).compile(profile)
-    run = siphon.measure(raw_signal, memory=True)
+    run = siphon.measure(raw_signal, memory=MemoryMode.TRACEMALLOC)
     poured = siphon.pour(raw_signal)
 
     assert set(run.outlets) == set(poured) == {"mag", "out"}
@@ -83,10 +91,10 @@ def test_measure_records_time_and_output_shape(profile, raw_signal) -> None:
 
 
 def test_measure_memory_is_opt_in(profile, raw_signal) -> None:
-    """memory=True fills peak and added bytes; the output array is at least added."""
+    """A memory mode fills peak and added bytes; the output is at least added."""
 
     siphon = Pipeline().then(Magnitude()).compile(profile)
-    run = siphon.measure(raw_signal, memory=True)
+    run = siphon.measure(raw_signal, memory=MemoryMode.TRACEMALLOC)
     (step,) = run.steps
 
     assert step.peak_bytes is not None and step.added_bytes is not None
@@ -177,7 +185,9 @@ def test_render_lists_steps_groups_and_total(profile, raw_signal) -> None:
     """The table names every step, each group with its span, and the total."""
 
     siphon = _branching_siphon(profile)
-    run = siphon.measure(raw_signal, memory=True, groups={"clean-up": (1, 2)})
+    run = siphon.measure(
+        raw_signal, memory=MemoryMode.TRACEMALLOC, groups={"clean-up": (1, 2)}
+    )
     text = str(run)
 
     assert "magnitude" in text and "mean" in text

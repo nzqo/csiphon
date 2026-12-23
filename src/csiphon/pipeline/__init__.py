@@ -3,6 +3,7 @@
 # The re-export __all__ here overlaps the top-level package's by design.
 # pylint: disable=duplicate-code
 from csiphon.pipeline._align_ops import align_on_time
+from csiphon.pipeline._memory import MemoryMode
 from csiphon.pipeline.measure import GroupCost, MeasuredRun, StepCost
 from csiphon.pipeline.merges import (
     Alignment,
@@ -34,6 +35,7 @@ __all__ = [
     "Junction",
     "Mean",
     "MeasuredRun",
+    "MemoryMode",
     "MergeStrategy",
     "Node",
     "Outlets",

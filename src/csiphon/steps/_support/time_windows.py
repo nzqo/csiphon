@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from csiphon.core.arrays import RealArray, SignalArray, as_real_array
+from csiphon.core.arrays import RealArray, SignalArray, as_real_array, as_signal_array
 from csiphon.core.layout import Layout
 from csiphon.core.signal import Signal, empty_signal
 from csiphon.pipeline.step import StreamOperator
@@ -106,7 +106,7 @@ class TimeWindowSumOperator(StreamOperator):
         """Append the chunk's samples and timestamps, with time as the first axis."""
 
         incoming = np.moveaxis(chunk.values, time_index, 0)
-        self._buffer = np.concatenate([self._buffer, incoming], axis=0)
+        self._buffer = as_signal_array(np.concatenate([self._buffer, incoming], axis=0))
         self._buffer_times = np.concatenate([self._buffer_times, chunk.times])
 
     def _drop_samples_before(self, time_s: float) -> None:

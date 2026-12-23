@@ -1,7 +1,7 @@
 """Measure cost: find out what each step of a run costs.
 
 `siphon.measure()` pours a recording once and reports, per step, the wall time
-and the shape of the array it produced; `memory=True` adds the peak and added
+and the shape of the array it produced; `memory=` adds the peak and added
 bytes (via tracemalloc, which slows the run). `groups=` names spans of
 consecutive steps to read as one stage, by step number or step name.
 
@@ -12,7 +12,7 @@ Runs with the base (numpy-only) install, no optional extras required.
 # pylint: disable=duplicate-code
 import numpy as np
 
-from csiphon import AcquisitionProfile, AxisName, Pipeline
+from csiphon import AcquisitionProfile, AxisName, MemoryMode, Pipeline
 from csiphon.steps import (
     DelayAutocorrelation,
     DelayTaps,
@@ -55,7 +55,7 @@ def main() -> None:
     # number (as describe() numbers the steps).
     run = compiled.measure(
         signal,
-        memory=True,
+        memory=MemoryMode.TRACEMALLOC,
         groups={
             "clean-up": ("magnitude", "gain-normalize"),
             "delay-features": (3, 5),

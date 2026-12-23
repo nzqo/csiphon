@@ -1,20 +1,20 @@
 """A measured batch run: what each step cost, from one pass over the recording.
 
-`measure` is `pour` with a stopwatch (and, on request, tracemalloc) around every
-node. It returns the outlets together with one `StepCost` per node in run order,
-and can combine consecutive steps into a named `GroupCost` for the stages you
-think of as one unit.
+`measure` is `pour` with a stopwatch (and, on request, a memory counter) around
+every node. It returns the outlets together with one `StepCost` per node in run
+order, and can combine consecutive steps into a named `GroupCost` for the stages
+you think of as one unit.
 """
 
 from __future__ import annotations
 
 import time
-import tracemalloc
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from csiphon.core.signal import Signal
+from csiphon.pipeline._memory import MemoryCounter, MemoryMode, memory_counter
 from csiphon.pipeline.merges import Junction
 from csiphon.pipeline.runners import (
     Outlets,
@@ -172,15 +172,27 @@ def measure(
     siphon: Siphon,
     signals: Signal | Mapping[str, Signal],
     *,
-    memory: bool,
+    memory: MemoryMode,
     groups: GroupSpans | None,
 ) -> MeasuredRun:
     """Run a whole recording through a siphon, timing (and sizing) every node.
 
-    `memory=True` wraps each node in tracemalloc. That slows the run (so the times
-    are inflated) and only sees allocations made through Python, numpy's
-    included; memory taken inside compiled extensions (numba, scipy internals)
-    is invisible to it.
+    `memory` picks how peak and added bytes are counted:
+
+    - `OFF`: not at all.
+    - `TRACEMALLOC`: with tracemalloc. That slows the run (so the times are
+      inflated) and only sees allocations made through Python, numpy's included;
+      memory taken inside compiled extensions (numba, scipy internals) is invisible
+      to it.
+    - `RSS`: from the operating system (Linux and macOS). It includes native
+      allocations and leaves the times alone. The numbers cover the whole process,
+      other threads included, and are counted in whole memory pages. `added_bytes`
+      can be noisy, because the allocator may keep freed memory, and a step that
+      reuses such memory shows a smaller peak. On Linux this is resident memory
+      (RSS). On macOS it is the physical footprint, which also counts compressed
+      memory, and the process must be started with `MallocLargeCache=0`. Linux
+      updates its counters in batches, so they can be off by a few MiB on a machine
+      with many cores.
     """
 
     # Resolve the group spans before running, so a bad span fails fast.
@@ -189,11 +201,7 @@ def measure(
         for name, span in (groups or {}).items()
     }
 
-    # Only start (and stop) tracing when nobody else is tracing already.
-    tracing = memory and not tracemalloc.is_tracing()
-    if tracing:
-        tracemalloc.start()
-    try:
+    with memory_counter(memory) as counter:
         env = _seed_inlets(
             siphon, signals, _new_rate_checks(siphon), allow_partial=False
         )
@@ -201,13 +209,10 @@ def measure(
         steps: list[StepCost] = []
         for number, node in enumerate(siphon.nodes, start=1):
             inputs = [env[line] for line in node.inputs]
-            env[node.output], cost = _measure_node(number, node, inputs, memory)
+            env[node.output], cost = _measure_node(number, node, inputs, counter)
             steps.append(cost)
             del inputs
             release_spent_lines(env, siphon, node, number - 1, last_reader)
-    finally:
-        if tracing:
-            tracemalloc.stop()
 
     outlets = Outlets({display: env[line] for display, line in siphon.outlets.items()})
     named = {
@@ -218,22 +223,24 @@ def measure(
 
 
 def _measure_node(
-    number: int, node: Node, inputs: list[Signal], memory: bool
+    number: int, node: Node, inputs: list[Signal], counter: MemoryCounter | None
 ) -> tuple[Signal, StepCost]:
     """Run one node and record its time, output shape, and (optionally) memory."""
 
+    # Note the level and pull the peak down to it, so the peak read after the step
+    # is the step's own.
     before = 0
-    if memory:
-        before, _ = tracemalloc.get_traced_memory()
-        tracemalloc.reset_peak()
+    if counter:
+        before, _ = counter.read()
+        counter.reset_peak()
 
     started = time.perf_counter()
     output = _run_node(node, inputs)
     seconds = time.perf_counter() - started
 
     peak_bytes = added_bytes = None
-    if memory:
-        after, peak = tracemalloc.get_traced_memory()
+    if counter:
+        after, peak = counter.read()
         peak_bytes = peak - before
         added_bytes = after - before
 

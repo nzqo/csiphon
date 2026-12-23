@@ -4,6 +4,7 @@ import numpy as np
 
 from csiphon import AcquisitionProfile, AxisName, Pipeline, Signal
 from csiphon.core.semantics import Representation
+from csiphon.pipeline import Step
 from csiphon.steps.calibration import (
     AxisReference,
     Combine,
@@ -13,7 +14,7 @@ from csiphon.steps.calibration import (
 )
 
 
-def _run(profile: AcquisitionProfile, signal: Signal, step: object) -> Signal:
+def _run(profile: AcquisitionProfile, signal: Signal, step: Step) -> Signal:
     """Compile a single step against the raw layout and run it in batch."""
 
     return Pipeline().then(step).compile(profile).pour(signal).single()

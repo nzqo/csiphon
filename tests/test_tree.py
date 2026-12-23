@@ -167,6 +167,7 @@ def test_cards_show_axes_and_value_kind() -> None:
     lines = render_flow(
         PLAIN, [node], labels={}, outlets={}, inlet=("(T, SC[4])", "CFR: complex")
     )
+    assert lines is not None
     text = "\n".join(lines)
     assert "(T, SC[4])" in text and "CFR: magnitude" in text
 
