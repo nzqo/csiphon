@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-23
+
+### Added
+
+- `StepCost.start_bytes` and `GroupCost.start_bytes`: how much memory was in use
+  before the step or group.
+- `MeasuredRun.peak_level()`: the most memory that was in use at any point.
+
+### Fixed
+
+- Group and total memory were too high, because we read a step's memory before
+  deleting the inputs it no longer needed. Four steps with 80 MB outputs showed
+  320 MB, when only 80 MB were left and never more than 160 MB were in use. A step
+  that deletes its input now shows a smaller or even negative `added_bytes`.
+
+### Changed
+
+- `MemoryMode.RSS` on Linux now needs `MALLOC_MMAP_THRESHOLD_=131072`, set before
+  Python starts, and raises an error without it. Otherwise freed memory is reused
+  and a step's peak can read too low, even zero.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
@@ -246,7 +267,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional extras: `filters` (scipy) and `sst` (ssqueezepy); the base install is
   numpy-only. Ships `py.typed`.
 
-[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/nzqo/csiphon/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/nzqo/csiphon/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nzqo/csiphon/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nzqo/csiphon/compare/v0.5.2...v0.6.0

@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from conftest import chain_with_freed_intermediates
 
 from csiphon import (
     AcquisitionProfile,
@@ -91,7 +92,7 @@ def test_measure_records_time_and_output_shape(profile, raw_signal) -> None:
 
 
 def test_measure_memory_is_opt_in(profile, raw_signal) -> None:
-    """A memory mode fills peak and added bytes; the output is at least added."""
+    """If we ask for memory we get numbers, and the output shows up as added."""
 
     siphon = Pipeline().then(Magnitude()).compile(profile)
     run = siphon.measure(raw_signal, memory=MemoryMode.TRACEMALLOC)
@@ -128,30 +129,84 @@ def test_groups_by_number_or_name_combine_consecutive_steps(
     assert total.seconds == pytest.approx(sum(s.seconds for s in run.steps))
 
 
-def test_group_peak_is_rebased_on_the_group_start() -> None:
-    """The group peak accounts for what earlier members left allocated.
+def test_group_memory_is_worked_out_from_the_levels() -> None:
+    """A group counts from what was in use before its first step.
 
-    Step 1 adds 100 bytes and peaks at 100; step 2 peaks at 150 above its own
-    start, which is 100 above the group's, so the group peak is 250, not 150.
+    Step 1 starts with 1000 bytes in use, needs 100 more and keeps them. Step 2 starts
+    with 1100 and goes up to 1250, so the group needed 250 at most. Step 2 ends 40
+    below where it started, so the group only leaves 60 behind.
     """
 
     steps = (
-        StepCost(1, "a", "_0", 1.0, (2,), peak_bytes=100, added_bytes=100),
-        StepCost(2, "b", "_1", 2.0, (3,), peak_bytes=150, added_bytes=-40),
+        StepCost(1, "a", "_0", 1.0, (2,), 1000, 100, 100),
+        StepCost(2, "b", "_1", 2.0, (3,), 1100, 150, -40),
     )
     group = combine("g", steps)
 
-    assert group == GroupCost("g", 1, 2, 3.0, (3,), peak_bytes=250, added_bytes=60)
+    assert group == GroupCost("g", 1, 2, 3.0, (3,), 1000, 250, 60)
 
 
 def test_group_without_memory_has_no_memory() -> None:
     """Combining unmeasured steps leaves the group's memory fields None."""
 
     steps = (
-        StepCost(1, "a", "_0", 1.0, (2,), None, None),
-        StepCost(2, "b", "_1", 2.0, (3,), None, None),
+        StepCost(1, "a", "_0", 1.0, (2,), None, None, None),
+        StepCost(2, "b", "_1", 2.0, (3,), None, None, None),
     )
-    assert combine("g", steps).peak_bytes is None
+    group = combine("g", steps)
+
+    assert (group.start_bytes, group.peak_bytes, group.added_bytes) == (None,) * 3
+
+
+def test_a_step_that_frees_its_input_adds_nothing() -> None:
+    """Deleting the input and keeping an output of the same size adds nothing."""
+
+    siphon, signal = chain_with_freed_intermediates()
+    run = siphon.measure(signal, memory=MemoryMode.TRACEMALLOC)
+    output_bytes = run.outlets.single().values.nbytes
+
+    for step in run.steps[1:]:
+        assert step.peak_bytes == pytest.approx(output_bytes, rel=0.1)
+        assert step.added_bytes == pytest.approx(0, abs=0.1 * output_bytes)
+
+
+def test_levels_are_recorded_for_every_step(profile, raw_signal) -> None:
+    """Every step notes what was in use before it, and a group takes the first one."""
+
+    siphon = _branching_siphon(profile)
+    run = siphon.measure(
+        raw_signal, memory=MemoryMode.TRACEMALLOC, groups={"g": (2, 3)}
+    )
+
+    # Nothing is allocated between two steps, so a step must start with what the one
+    # before it left. This checks that `start_bytes` is the real total in use.
+    for step, following in zip(run.steps, run.steps[1:], strict=False):
+        assert step.start_bytes is not None and step.added_bytes is not None
+        level_after = step.start_bytes + step.added_bytes
+        assert following.start_bytes == pytest.approx(level_after, abs=10_000)
+    assert run.groups["g"].start_bytes == run.steps[1].start_bytes
+
+
+def test_peak_level_counts_what_earlier_steps_still_hold() -> None:
+    """The peak also counts an earlier output that is still needed."""
+
+    siphon, signal = chain_with_freed_intermediates()
+    run = siphon.measure(signal, memory=MemoryMode.TRACEMALLOC)
+    output_bytes = run.outlets.single().values.nbytes
+
+    peak_level, start = run.peak_level(), run.steps[0].start_bytes
+    assert peak_level is not None and start is not None
+    assert peak_level - start >= 2 * output_bytes
+
+
+def test_levels_are_empty_without_memory(profile, raw_signal) -> None:
+    """Without memory counting there are no memory numbers."""
+
+    run = _branching_siphon(profile).measure(raw_signal)
+
+    assert all(s.start_bytes is None for s in run.steps)
+    assert run.total().start_bytes is None
+    assert run.peak_level() is None
 
 
 @pytest.mark.parametrize(
@@ -194,3 +249,19 @@ def test_render_lists_steps_groups_and_total(profile, raw_signal) -> None:
     assert "1-2   clean-up" in text
     assert "1-5   total" in text
     assert "peak" in text and "added" in text
+
+
+def test_total_memory_does_not_count_freed_intermediates() -> None:
+    """Only one output is left at the end, and at most two exist at once.
+
+    Guards against looking at the memory before a used-up input is deleted. Then every
+    step seems to add its output for good, and the total counts all four.
+    """
+
+    siphon, signal = chain_with_freed_intermediates()
+    run = siphon.measure(signal, memory=MemoryMode.TRACEMALLOC)
+    output_bytes = run.outlets.single().values.nbytes
+    total = run.total()
+
+    assert total.added_bytes == pytest.approx(output_bytes, rel=0.1)
+    assert total.peak_bytes == pytest.approx(2 * output_bytes, rel=0.1)

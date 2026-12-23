@@ -144,7 +144,9 @@ class TimeWindowSumOperator(StreamOperator):
         # difference of two rows, so all windows are summed at once.
         running_total = np.cumsum(self._buffer, axis=0)
         zero_row = np.zeros_like(running_total[:1])
-        running_total = np.concatenate([zero_row, running_total], axis=0)
+        running_total = as_signal_array(
+            np.concatenate([zero_row, running_total], axis=0)
+        )
         sums = running_total[past_last] - running_total[first]
 
         sums[past_last == first] = np.nan

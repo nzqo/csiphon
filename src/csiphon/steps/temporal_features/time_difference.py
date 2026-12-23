@@ -136,7 +136,9 @@ class _TimeDifferenceOperator(StreamOperator):
         if self._previous is None:
             current, previous, out_times = data[1:], data[:-1], chunk.times[1:]
         else:
-            padded = np.concatenate([self._previous[None], data], axis=0)
+            padded = as_signal_array(
+                np.concatenate([self._previous[None], data], axis=0)
+            )
             current, previous, out_times = padded[1:], padded[:-1], chunk.times
         self._previous = data[-1]
 

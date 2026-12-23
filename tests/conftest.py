@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 
 import csiphon.steps as steps_package
-from csiphon import AcquisitionProfile, AxisName, Layout, Signal, Siphon
+from csiphon import AcquisitionProfile, AxisName, Layout, Pipeline, Signal, Siphon
 from csiphon.pipeline import concat_signals
 from csiphon.pipeline.step import Step
-from csiphon.steps import FoldAxes
+from csiphon.steps import FoldAxes, GainNormalize, Magnitude
 
 # The channel axes every raw capture carries. The 2-D-only steps (STFT, SST, PCA)
 # want a plain (time, feature) matrix, so their tests fold all of these -- plus the
@@ -28,10 +28,31 @@ def fold_channels_into_feature(domain: AxisName = AxisName.SUBCARRIER) -> FoldAx
 
 
 def recording_shape(layout: Layout, n_samples: int) -> tuple[int, ...]:
-    """The array shape of `n_samples` samples on a layout with time as first axis."""
+    """The array shape for `n_samples` samples on a layout that has time first."""
 
-    # Only the time size is unknown in a layout, and `n_samples` replaces it.
+    # A layout knows the size of every axis except time, so we fill that one in.
     return (n_samples, *[size for size in layout.shape[1:] if size is not None])
+
+
+def chain_with_freed_intermediates() -> tuple[Siphon, Signal]:
+    """A pipeline of four steps, and an input for it.
+
+    Each step makes an 80 MB array, after which the one from the step before can be
+    deleted. So we know exactly how much memory should be in use.
+    """
+
+    profile = AcquisitionProfile(
+        n_rx_antennas=1,
+        subcarrier_indices=tuple(range(100)),
+        sampling_rate_hz=100.0,
+    )
+    pipeline = Pipeline().then(Magnitude())
+    for _ in range(3):
+        pipeline = pipeline.then(GainNormalize())
+
+    csi = np.ones((100_000, 1, 100), complex)
+    signal = profile.raw_signal(csi, np.arange(100_000) / 100.0)
+    return pipeline.compile(profile), signal
 
 
 def concrete_steps() -> list[type[Step]]:

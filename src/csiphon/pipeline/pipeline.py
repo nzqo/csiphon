@@ -497,10 +497,9 @@ class Siphon:
     ) -> MeasuredRun:
         """Pour a whole recording and report what every step cost.
 
-        Same inputs as `pour`; the result holds the outlets plus a `StepCost` per
-        step. `memory` adds peak and added bytes, see `MemoryMode`:
-        `TRACEMALLOC` slows the run, `RSS` keeps the times clean and includes
-        native allocations.
+        Takes the same inputs as `pour`. You get the outputs, and a `StepCost` with
+        the time of every step. Set `memory` to also count memory: `TRACEMALLOC`
+        slows the steps down, `RSS` doesn't and also sees compiled libraries.
         `groups` names spans of consecutive steps, by number or step name:
         `groups={"clean-up": ("magnitude", "gain-normalize")}`.
         """

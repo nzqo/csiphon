@@ -1,9 +1,10 @@
 """Measure cost: find out what each step of a run costs.
 
 `siphon.measure()` pours a recording once and reports, per step, the wall time
-and the shape of the array it produced; `memory=` adds the peak and added
-bytes (via tracemalloc, which slows the run). `groups=` names spans of
-consecutive steps to read as one stage, by step number or step name.
+and the shape of the array it produced. `memory=` adds the most memory each step
+used and how much it left behind (here with tracemalloc, which slows the steps).
+`groups=` names spans of consecutive steps to read as one stage, by step number or
+step name.
 
 Runs with the base (numpy-only) install, no optional extras required.
 """
