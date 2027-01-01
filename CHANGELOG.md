@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2027-01-01
+
+### Changed
+
+- `csiphon[sst]` no longer requires `numpy<2.5`. It now requires `numba>=0.67`,
+  which supports NumPy 2.5 and stops the installer from falling back to an old
+  numba that fails to build.
+
 ## [0.8.1] - 2026-12-23
 
 ### Added
@@ -267,7 +275,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional extras: `filters` (scipy) and `sst` (ssqueezepy); the base install is
   numpy-only. Ships `py.typed`.
 
-[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/nzqo/csiphon/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/nzqo/csiphon/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/nzqo/csiphon/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/nzqo/csiphon/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nzqo/csiphon/compare/v0.6.0...v0.7.0
